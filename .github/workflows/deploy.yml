@@ -1,0 +1,29 @@
+name: Deploy Restaurant App
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to EC2
+        uses: appleboy/ssh-action@v1.0.3
+
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_SSH_KEY }}
+
+          script: |
+            cd /home/ubuntu/restaurant-app
+            git pull origin main
+            docker stop foodie || true
+            docker rm foodie || true
+            docker build -t foodie .
+            docker run -d -p 80:80 --name foodie foodie
